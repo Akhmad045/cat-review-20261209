@@ -72,6 +72,14 @@ def self_test():
     with tempfile.TemporaryDirectory() as tmp:
         first = write_entry(os.path.join(tmp, "a.txt"))
         second = write_entry(os.path.join(tmp, "b.txt"))
+        # Freshness verification: re-read the file just written from disk
+        # and confirm the bytes on disk are exactly the bytes we wrote.
+        # Guards against a stale or partially written entry file.
+        with open(os.path.join(tmp, "a.txt"), "rb") as fh:
+            on_disk = fh.read()
+        assert on_disk == raw, "entry file on disk differs from bytes written"
+        assert (hashlib.sha256(on_disk).hexdigest()
+                == hashlib.sha256(raw).hexdigest()), "read-back sha256 mismatch"
     assert first == second == raw, "non-deterministic output"
     print("self-test OK: %d chars, %d bytes, sha256 %s"
           % (len(LINE), len(raw), hashlib.sha256(raw).hexdigest()))
